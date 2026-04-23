@@ -6,6 +6,7 @@ class MarkdownEditor {
         this.resizer = document.getElementById('resizer');
         this.editorPane = document.getElementById('editor-pane');
         this.previewPane = document.getElementById('preview-pane');
+        this.editorContainer = document.getElementById('editor-container');
         this.themeToggle = document.getElementById('theme-toggle');
         this.codeThemeSelect = document.getElementById('code-theme');
         this.snapshotBtn = document.getElementById('snapshot-btn');
@@ -23,7 +24,8 @@ class MarkdownEditor {
         this.currentCodeTheme = 'github';
         this.isDragging = false;
         this.isMobile = window.innerWidth <= 768;
-        this.showEditorOnMobile = true;
+        this.mobileViewMode = 'split';
+        this.editorHeightPercent = 50;
 
         this.init();
     }
@@ -64,6 +66,16 @@ class MarkdownEditor {
         const savedEditorWidth = localStorage.getItem('markdown-editor-width');
         if (savedEditorWidth && !this.isMobile) {
             this.editorPane.style.flex = savedEditorWidth;
+        }
+
+        const savedMobileHeight = localStorage.getItem('markdown-editor-mobile-height');
+        if (savedMobileHeight) {
+            this.editorHeightPercent = parseFloat(savedMobileHeight);
+        }
+
+        const savedMobileViewMode = localStorage.getItem('markdown-editor-mobile-view-mode');
+        if (savedMobileViewMode && ['split', 'editor', 'preview'].includes(savedMobileViewMode)) {
+            this.mobileViewMode = savedMobileViewMode;
         }
     }
 
@@ -498,7 +510,7 @@ ${htmlContent}
         document.addEventListener('mousemove', (e) => {
             if (!this.isDragging) return;
 
-            const container = document.getElementById('editor-container');
+            const container = this.editorContainer;
             const containerRect = container.getBoundingClientRect();
 
             if (this.isMobile) {
@@ -507,6 +519,7 @@ ${htmlContent}
                 const percentage = (y / height) * 100;
                 
                 if (percentage > 20 && percentage < 80) {
+                    this.editorHeightPercent = percentage;
                     this.editorPane.style.flex = percentage;
                     this.previewPane.style.flex = 100 - percentage;
                 }
@@ -529,6 +542,10 @@ ${htmlContent}
                 this.resizer.classList.remove('active');
                 document.body.style.cursor = '';
                 document.body.style.userSelect = '';
+                
+                if (this.isMobile) {
+                    localStorage.setItem('markdown-editor-mobile-height', this.editorHeightPercent);
+                }
             }
         });
 
@@ -542,7 +559,7 @@ ${htmlContent}
             if (!this.isDragging) return;
 
             const touch = e.touches[0];
-            const container = document.getElementById('editor-container');
+            const container = this.editorContainer;
             const containerRect = container.getBoundingClientRect();
 
             if (this.isMobile) {
@@ -551,6 +568,7 @@ ${htmlContent}
                 const percentage = (y / height) * 100;
                 
                 if (percentage > 20 && percentage < 80) {
+                    this.editorHeightPercent = percentage;
                     this.editorPane.style.flex = percentage;
                     this.previewPane.style.flex = 100 - percentage;
                 }
@@ -561,6 +579,10 @@ ${htmlContent}
             if (this.isDragging) {
                 this.isDragging = false;
                 this.resizer.classList.remove('active');
+                
+                if (this.isMobile) {
+                    localStorage.setItem('markdown-editor-mobile-height', this.editorHeightPercent);
+                }
             }
         });
     }
@@ -576,15 +598,40 @@ ${htmlContent}
     }
 
     applyMobileLayout() {
-        this.editorPane.style.flex = this.showEditorOnMobile ? '1' : '0';
-        this.previewPane.style.flex = this.showEditorOnMobile ? '0' : '1';
         this.editorPane.style.minWidth = 'auto';
         this.previewPane.style.minWidth = 'auto';
-        this.editorPane.style.overflow = this.showEditorOnMobile ? 'visible' : 'hidden';
-        this.previewPane.style.overflow = this.showEditorOnMobile ? 'hidden' : 'visible';
+
+        switch (this.mobileViewMode) {
+            case 'editor':
+                this.editorPane.style.display = 'flex';
+                this.previewPane.style.display = 'none';
+                this.resizer.style.display = 'none';
+                this.editorPane.style.flex = '1';
+                break;
+            case 'preview':
+                this.editorPane.style.display = 'none';
+                this.previewPane.style.display = 'flex';
+                this.resizer.style.display = 'none';
+                this.previewPane.style.flex = '1';
+                break;
+            case 'split':
+            default:
+                this.editorPane.style.display = 'flex';
+                this.previewPane.style.display = 'flex';
+                this.resizer.style.display = 'block';
+                this.editorPane.style.flex = this.editorHeightPercent;
+                this.previewPane.style.flex = 100 - this.editorHeightPercent;
+                break;
+        }
+
+        this.updateViewToggleButton();
     }
 
     applyDesktopLayout() {
+        this.editorPane.style.display = 'flex';
+        this.previewPane.style.display = 'flex';
+        this.resizer.style.display = 'block';
+
         const savedWidth = localStorage.getItem('markdown-editor-width');
         if (savedWidth) {
             this.editorPane.style.flex = savedWidth;
@@ -599,10 +646,50 @@ ${htmlContent}
         this.previewPane.style.overflow = 'visible';
     }
 
+    updateViewToggleButton() {
+        if (!this.viewToggle) return;
+        
+        switch (this.mobileViewMode) {
+            case 'editor':
+                this.viewToggle.textContent = '👁️';
+                this.viewToggle.title = '切换到预览区';
+                break;
+            case 'preview':
+                this.viewToggle.textContent = '✏️';
+                this.viewToggle.title = '切换到编辑区';
+                break;
+            case 'split':
+            default:
+                this.viewToggle.textContent = '⬆️⬇️';
+                this.viewToggle.title = '切换显示模式 (双栏/仅编辑/仅预览)';
+                break;
+        }
+    }
+
     toggleMobileView() {
-        this.showEditorOnMobile = !this.showEditorOnMobile;
+        const modes = ['split', 'editor', 'preview'];
+        const currentIndex = modes.indexOf(this.mobileViewMode);
+        const nextIndex = (currentIndex + 1) % modes.length;
+        this.mobileViewMode = modes[nextIndex];
+        
+        localStorage.setItem('markdown-editor-mobile-view-mode', this.mobileViewMode);
+        
         this.applyMobileLayout();
-        this.showToast(this.showEditorOnMobile ? '已切换到编辑区' : '已切换到预览区', 'info');
+        
+        let message = '';
+        switch (this.mobileViewMode) {
+            case 'editor':
+                message = '已切换到仅编辑模式';
+                break;
+            case 'preview':
+                message = '已切换到仅预览模式';
+                break;
+            case 'split':
+            default:
+                message = '已切换到双栏模式';
+                break;
+        }
+        this.showToast(message, 'info');
     }
 
     showToast(message, type = 'info') {
