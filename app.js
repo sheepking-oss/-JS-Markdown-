@@ -65,7 +65,10 @@ class MarkdownEditor {
 
         const savedEditorWidth = localStorage.getItem('markdown-editor-width');
         if (savedEditorWidth && !this.isMobile) {
-            this.editorPane.style.flex = savedEditorWidth;
+            this.editorPane.style.flexGrow = parseFloat(savedEditorWidth);
+            this.editorPane.style.flexShrink = 0;
+            this.previewPane.style.flexGrow = 100 - parseFloat(savedEditorWidth);
+            this.previewPane.style.flexShrink = 0;
         }
 
         const savedMobileHeight = localStorage.getItem('markdown-editor-mobile-height');
@@ -516,23 +519,23 @@ ${htmlContent}
             if (this.isMobile) {
                 const y = e.clientY - containerRect.top;
                 const height = containerRect.height;
-                const percentage = (y / height) * 100;
+                const percentage = Math.max(20, Math.min(80, (y / height) * 100));
                 
-                if (percentage > 20 && percentage < 80) {
-                    this.editorHeightPercent = percentage;
-                    this.editorPane.style.flex = percentage;
-                    this.previewPane.style.flex = 100 - percentage;
-                }
+                this.editorHeightPercent = percentage;
+                this.editorPane.style.flexGrow = percentage;
+                this.editorPane.style.flexShrink = 0;
+                this.previewPane.style.flexGrow = 100 - percentage;
+                this.previewPane.style.flexShrink = 0;
             } else {
                 const x = e.clientX - containerRect.left;
                 const width = containerRect.width;
-                const percentage = (x / width) * 100;
+                const percentage = Math.max(20, Math.min(80, (x / width) * 100));
                 
-                if (percentage > 20 && percentage < 80) {
-                    this.editorPane.style.flex = percentage;
-                    this.previewPane.style.flex = 100 - percentage;
-                    localStorage.setItem('markdown-editor-width', percentage);
-                }
+                this.editorPane.style.flexGrow = percentage;
+                this.editorPane.style.flexShrink = 0;
+                this.previewPane.style.flexGrow = 100 - percentage;
+                this.previewPane.style.flexShrink = 0;
+                localStorage.setItem('markdown-editor-width', percentage);
             }
         });
 
@@ -565,13 +568,13 @@ ${htmlContent}
             if (this.isMobile) {
                 const y = touch.clientY - containerRect.top;
                 const height = containerRect.height;
-                const percentage = (y / height) * 100;
+                const percentage = Math.max(20, Math.min(80, (y / height) * 100));
                 
-                if (percentage > 20 && percentage < 80) {
-                    this.editorHeightPercent = percentage;
-                    this.editorPane.style.flex = percentage;
-                    this.previewPane.style.flex = 100 - percentage;
-                }
+                this.editorHeightPercent = percentage;
+                this.editorPane.style.flexGrow = percentage;
+                this.editorPane.style.flexShrink = 0;
+                this.previewPane.style.flexGrow = 100 - percentage;
+                this.previewPane.style.flexShrink = 0;
             }
         });
 
@@ -606,21 +609,25 @@ ${htmlContent}
                 this.editorPane.style.display = 'flex';
                 this.previewPane.style.display = 'none';
                 this.resizer.style.display = 'none';
-                this.editorPane.style.flex = '1';
+                this.editorPane.style.flexGrow = 1;
+                this.editorPane.style.flexShrink = 0;
                 break;
             case 'preview':
                 this.editorPane.style.display = 'none';
                 this.previewPane.style.display = 'flex';
                 this.resizer.style.display = 'none';
-                this.previewPane.style.flex = '1';
+                this.previewPane.style.flexGrow = 1;
+                this.previewPane.style.flexShrink = 0;
                 break;
             case 'split':
             default:
                 this.editorPane.style.display = 'flex';
                 this.previewPane.style.display = 'flex';
                 this.resizer.style.display = 'block';
-                this.editorPane.style.flex = this.editorHeightPercent;
-                this.previewPane.style.flex = 100 - this.editorHeightPercent;
+                this.editorPane.style.flexGrow = this.editorHeightPercent;
+                this.editorPane.style.flexShrink = 0;
+                this.previewPane.style.flexGrow = 100 - this.editorHeightPercent;
+                this.previewPane.style.flexShrink = 0;
                 break;
         }
 
@@ -634,12 +641,14 @@ ${htmlContent}
 
         const savedWidth = localStorage.getItem('markdown-editor-width');
         if (savedWidth) {
-            this.editorPane.style.flex = savedWidth;
-            this.previewPane.style.flex = 100 - parseFloat(savedWidth);
+            this.editorPane.style.flexGrow = parseFloat(savedWidth);
+            this.previewPane.style.flexGrow = 100 - parseFloat(savedWidth);
         } else {
-            this.editorPane.style.flex = '50';
-            this.previewPane.style.flex = '50';
+            this.editorPane.style.flexGrow = 50;
+            this.previewPane.style.flexGrow = 50;
         }
+        this.editorPane.style.flexShrink = 0;
+        this.previewPane.style.flexShrink = 0;
         this.editorPane.style.minWidth = '300px';
         this.previewPane.style.minWidth = '300px';
         this.editorPane.style.overflow = 'visible';
